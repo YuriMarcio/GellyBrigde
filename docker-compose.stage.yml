@@ -1,0 +1,41 @@
+# Compose do STAGE do FlowBridge (Coolify -> projeto Zapediu -> ambiente "staging").
+# Roda na MESMA VPS e na MESMA rede externa `coolify` do prod, por isso e de proposito
+# diferente de docker-compose.yml. Nao "normalize" de volta:
+#
+#  1. Servico `flowbridge-stage` (e nao `flowbridge`). Na rede `coolify` o nome do servico vira
+#     alias DNS: um `flowbridge` igual ao do prod faria quem fala com `flowbridge:3000` (a API do
+#     Zapediu, por exemplo) cair no FlowBridge de stage, ou vice-versa.
+#  2. Imagem flowbridge-stage:latest. O prod usa flowbridge:latest; repetir o nome faria um deploy
+#     de stage trocar a imagem que o prod usaria ao recriar o container.
+#
+# Variaveis (Coolify -> staging; o Coolify grava no .env que o env_file abaixo le):
+#   DATABASE_URL            Postgres de STAGE (nunca o do prod: a tabela `instances` guarda os
+#                           tokens do WhatsApp de cada instancia em texto plano)
+#   FLOWBRIDGE_API_KEY      chave propria do stage
+#   FLOWBRIDGE_PUBLIC_URL   https://gellybridge.stage.zapediu.com
+
+services:
+  flowbridge-stage:
+    build: .
+    image: flowbridge-stage:latest
+    restart: unless-stopped
+    expose:
+      - "3000"
+    env_file:
+      - .env
+    environment:
+      # PORT do .env controla so a porta publicada no host; o app sempre escuta na 3000 DENTRO do
+      # container (mesma razao do docker-compose.yml).
+      PORT: "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    networks:
+      - coolify
+
+networks:
+  coolify:
+    external: true
