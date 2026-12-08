@@ -19,6 +19,7 @@ import type {
 } from '../../core/interfaces/CommunicationProvider.js';
 import type {
   CoexistenceManager,
+  LocationRequester,
   MarkAsReadOptions,
   PhoneNumberInfo,
   ReadReceiptSender,
@@ -75,7 +76,7 @@ const ERROR_CODE_WINDOW_CLOSED = 131047;
 const PHONE_FIELDS = 'verified_name,code_verification_status,quality_rating,status,platform_type,is_on_biz_app';
 
 export class MetaCloudApiProvider
-  implements CommunicationProvider, TemplateSender, TemplateManager, ReadReceiptSender, CoexistenceManager
+  implements CommunicationProvider, TemplateSender, TemplateManager, ReadReceiptSender, CoexistenceManager, LocationRequester
 {
   readonly name = 'meta' as const;
   private readonly http: ProviderHttpClient;
@@ -273,6 +274,16 @@ export class MetaCloudApiProvider
     address?: string,
   ): Promise<SendResult> {
     const raw = await this.sendMessage(to, 'location', { latitude, longitude, name, address });
+    return this.toSendResult(raw);
+  }
+
+  /** A resposta do cliente chega como mensagem `location` comum (ver parse do webhook). */
+  async requestLocation(_instanceId: string, to: string, text: string): Promise<SendResult> {
+    const raw = await this.sendMessage(to, 'interactive', {
+      type: 'location_request_message',
+      body: { text },
+      action: { name: 'send_location' },
+    });
     return this.toSendResult(raw);
   }
 
