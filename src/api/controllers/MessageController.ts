@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { InstanceProviderRegistry } from '../../application/InstanceProviderRegistry.js';
 import type { CommunicationProvider } from '../../core/interfaces/CommunicationProvider.js';
 import { UnsupportedProviderOperationException } from '../../core/exceptions/UnsupportedProviderOperationException.js';
-import { isReadReceiptSender, isTemplateSender } from '../../core/interfaces/BusinessCapabilities.js';
+import { isLocationRequester, isReadReceiptSender, isTemplateSender } from '../../core/interfaces/BusinessCapabilities.js';
 import type { InstanceRepository } from '../../core/interfaces/InstanceRepository.js';
 
 type MessageType =
@@ -13,6 +13,7 @@ type MessageType =
   | 'video'
   | 'document'
   | 'location'
+  | 'location-request'
   | 'buttons'
   | 'list'
   | 'carousel'
@@ -85,6 +86,15 @@ export class MessageController {
           body['name'] as string | undefined,
           body['address'] as string | undefined,
         );
+      case 'location-request':
+        if (!isLocationRequester(provider)) {
+          throw new UnsupportedProviderOperationException(
+            provider.name,
+            'requestLocation',
+            'O botão de pedir localização é um recurso da Meta Cloud API.',
+          );
+        }
+        return provider.requestLocation(id, body['to'] as string, body['text'] as string);
       case 'buttons':
         return provider.sendButtons(id, body['to'] as string, body['content'] as never);
       case 'list':

@@ -85,6 +85,13 @@ export interface ReadReceiptSender {
   markAsRead(instanceId: string, messageId: string, options?: MarkAsReadOptions): Promise<void>;
 }
 
+// --- Pedido de localização ---------------------------------------------------
+
+export interface LocationRequester {
+  /** Texto com o botão "Enviar localização" (mensagem livre: só dentro da janela de 24h). */
+  requestLocation(instanceId: string, to: string, text: string): Promise<SendResult>;
+}
+
 // --- Coexistence (número ativo no app WhatsApp Business E na Cloud API) -----
 
 export interface PhoneNumberInfo {
@@ -109,7 +116,9 @@ export const isTemplateManager = (p: CommunicationProvider): p is CommunicationP
   has(p, 'listTemplates') && has(p, 'createTemplate') && has(p, 'deleteTemplate');
 export const isReadReceiptSender = (p: CommunicationProvider): p is CommunicationProvider & ReadReceiptSender =>
   has(p, 'markAsRead');
-export const isCoexistenceManager = (p: CommunicationProvider): p is CommunicationProvider & CoexistenceManager =>
+export const isLocationRequester = (p: CommunicationProvider): p is CommunicationProvider & LocationRequester =>
+  has(p, 'requestLocation');
+export const isCoexistenceManager =(p: CommunicationProvider): p is CommunicationProvider & CoexistenceManager =>
   has(p, 'getPhoneNumberInfo') && has(p, 'syncContacts') && has(p, 'syncHistory');
 
 // --- Matriz de capacidades em código -----------------------------------------
