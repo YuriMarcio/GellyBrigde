@@ -182,6 +182,45 @@ describe('api/meta', () => {
     });
   });
 
+  describe('POST /v1/instances/:id/messages/location-request', () => {
+    it('manda o botão "Enviar localização" pela Meta', async () => {
+      const { app } = makeApp();
+      const { http } = await createMeta(app);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/v1/instances/loja-1/messages/location-request',
+        payload: { to: TO, text: 'Envie sua localização' },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(http.post).toHaveBeenCalledWith('/PHONE_ID/messages', {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: TO,
+        type: 'interactive',
+        interactive: {
+          type: 'location_request_message',
+          body: { text: 'Envie sua localização' },
+          action: { name: 'send_location' },
+        },
+      });
+    });
+
+    it('recusa em provider que não tem o botão', async () => {
+      const { app } = makeApp();
+      const zapiId = await createZapi(app);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: `/v1/instances/${zapiId}/messages/location-request`,
+        payload: { to: TO, text: 'Envie sua localização' },
+      });
+
+      expect(response.statusCode).toBeGreaterThanOrEqual(400);
+    });
+  });
+
   describe('POST /v1/webhooks/:provider/:id', () => {
     const textMessage = (phoneNumberId = 'PHONE_ID') =>
       JSON.stringify({
